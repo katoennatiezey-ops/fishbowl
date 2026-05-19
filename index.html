@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Save the Fish</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 55% 40%, #0a1f36 0%, #030b15 100%);
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+
+  .layout {
+    width: 1920px;
+    height: 1080px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 80px;
+  }
+
+  /* LEFT SIDE */
+  .left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  .title {
+    font-size: 96px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    text-shadow: 0 0 60px #29b6f625;
+  }
+
+  .subtitle {
+    font-size: 34px;
+    color: #5ba8c4;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    margin-top: 12px;
+    margin-bottom: 48px;
+  }
+
+  .milestone {
+    font-size: 42px;
+    color: #ffd600;
+    font-weight: 600;
+    min-height: 60px;
+    letter-spacing: 0.02em;
+  }
+
+
+
+  /* RIGHT SIDE — BOWL */
+  .right {
+    flex-shrink: 0;
+  }
+
+  /* Admin */
+  #adminToggle {
+    position: fixed;
+    bottom: 0; right: 0;
+    width: 100px; height: 100px;
+    opacity: 0;
+    cursor: default;
+    z-index: 100;
+  }
+
+  #adminPanel {
+    display: none;
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: rgba(6,14,28,0.98);
+    border: 1px solid #1e3a5f;
+    border-radius: 22px;
+    padding: 30px 26px 22px;
+    z-index: 200;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    min-width: 280px;
+    box-shadow: 0 12px 60px #000000aa;
+  }
+  #adminPanel.open { display: flex; }
+
+  #adminPanel .panel-title {
+    color: #7eb8d4;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  #pwInput {
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 1px solid #1e3a5f;
+    background: #0d2137;
+    color: #fff;
+    font-size: 18px;
+    width: 200px;
+    outline: none;
+    text-align: center;
+    letter-spacing: 0.12em;
+  }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  .mio-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 2px solid #1e3a5f;
+    background: #0d2137;
+    color: #7eb8d4;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mio-btn:hover { background: #1e3a5f; color: #fff; }
+  .mio-btn.active { background: #29b6f6; color: #060e1c; border-color: #29b6f6; }
+
+  #closeBtn {
+    font-size: 14px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: #3a5a7a;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+  #closeBtn:hover { color: #7eb8d4; }
+  #pwError { color: #ef5350; font-size: 13px; display: none; }
+
+  /* Decorative bubbles background */
+  .bg-bubbles {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<!-- Background ambient bubbles -->
+<svg class="bg-bubbles" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <circle id="ab1" cx="80"  cy="900" r="8"  fill="#29b6f6" opacity="0.04"/>
+  <circle id="ab2" cx="1840" cy="800" r="12" fill="#29b6f6" opacity="0.03"/>
+  <circle id="ab3" cx="960" cy="1050" r="6"  fill="#4dd0e1" opacity="0.05"/>
+  <circle id="ab4" cx="200" cy="600" r="5"  fill="#ffffff" opacity="0.03"/>
+  <circle id="ab5" cx="1700" cy="500" r="9"  fill="#29b6f6" opacity="0.04"/>
+</svg>
+
+<div class="layout">
+
+  <!-- LEFT PANEL -->
+  <div class="left wrap">
+    <div class="title">Save the Fish 🐟</div>
+    <div class="subtitle">Together we make waves</div>
+    <div class="milestone" id="milestoneText"></div>
+
+
+  </div>
+
+  <!-- RIGHT PANEL — BOWL -->
+  <div class="right wrap">
+    <svg id="bowl" width="680" height="760" viewBox="0 0 420 460" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="waterClip">
+          <ellipse cx="210" cy="252" rx="158" ry="178"/>
+        </clipPath>
+        <radialGradient id="bowlGlass" cx="36%" cy="32%" r="62%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#29b6f6" stop-opacity="0.03"/>
+        </radialGradient>
+        <radialGradient id="waterGrad" cx="50%" cy="0%" r="100%">
+          <stop offset="0%" stop-color="#4dd0e1" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#0277bd" stop-opacity="0.90"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Shadow -->
+      <ellipse cx="210" cy="446" rx="130" ry="12" fill="#00000035"/>
+
+      <!-- Stand -->
+      <rect x="174" y="424" width="72" height="12" rx="6" fill="#1e3a5f"/>
+      <rect x="162" y="434" width="96" height="8" rx="4" fill="#152d4a"/>
+
+      <!-- Water fill -->
+      <g clip-path="url(#waterClip)">
+        <rect id="waterRect" x="52" y="430" width="316" height="0" fill="url(#waterGrad)" opacity="0.88"/>
+        <g id="shimmer" opacity="0.15">
+          <ellipse cx="160" cy="200" rx="28" ry="4" fill="#fff"/>
+          <ellipse cx="260" cy="215" rx="18" ry="3" fill="#fff"/>
+          <ellipse cx="130" cy="230" rx="12" ry="2" fill="#fff"/>
+        </g>
+        <circle id="b1" cx="130" cy="380" r="5.5" fill="#ffffff45" stroke="#ffffff25" stroke-width="1"/>
+        <circle id="b2" cx="270" cy="370" r="4"   fill="#ffffff38"/>
+        <circle id="b3" cx="190" cy="390" r="3.5" fill="#ffffff42"/>
+        <circle id="b4" cx="240" cy="360" r="2.5" fill="#ffffff30"/>
+        <circle id="b5" cx="155" cy="355" r="2"   fill="#ffffff28"/>
+      </g>
+
+      <!-- Bowl glass outline -->
+      <ellipse cx="210" cy="252" rx="158" ry="178" fill="url(#bowlGlass)" stroke="#4fc3f7" stroke-width="2.5" stroke-opacity="0.65"/>
+
+      <!-- Glass highlight -->
+      <ellipse cx="152" cy="178" rx="26" ry="46" fill="#ffffff" opacity="0.10" transform="rotate(-18,152,178)"/>
+      <ellipse cx="168" cy="162" rx="10" ry="20"  fill="#ffffff" opacity="0.08" transform="rotate(-18,168,162)"/>
+
+      <!-- Fish group -->
+      <g id="fishGroup" opacity="0">
+
+        <!-- Main fish (orange) -->
+        <g id="fish1">
+          <polygon id="fish1tail" points="0,0 -16,-13 -16,13" fill="#ff8a65"/>
+          <ellipse cx="8"  cy="0"  rx="26" ry="15" fill="#ff7043"/>
+          <ellipse cx="12" cy="4"  rx="17" ry="9"  fill="#ffccbc" opacity="0.65"/>
+          <path d="M2,-15 Q12,-30 22,-15" fill="#ef5350" opacity="0.9"/>
+          <circle cx="26" cy="-3" r="5"   fill="#ffffff"/>
+          <circle cx="27" cy="-3" r="2.8" fill="#1a237e"/>
+          <circle cx="28" cy="-4.5" r="1" fill="#ffffff"/>
+          <path d="M32,1 Q35,5 32,7" fill="none" stroke="#bf360c" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M4,0 Q10,-6 16,0"  fill="none" stroke="#e64a19" stroke-width="0.8" opacity="0.4"/>
+          <path d="M10,4 Q16,-2 22,4" fill="none" stroke="#e64a19" stroke-width="0.8" opacity="0.4"/>
+        </g>
+
+        <!-- Small fish (purple) -->
+        <g id="fish2">
+          <polygon points="0,0 -10,-8 -10,8" fill="#ce93d8"/>
+          <ellipse cx="5" cy="0" rx="16" ry="9"   fill="#ab47bc"/>
+          <ellipse cx="7" cy="2" rx="10" ry="5.5" fill="#e1bee7" opacity="0.55"/>
+          <path d="M1,-9 Q7,-18 13,-9" fill="#8e24aa" opacity="0.85"/>
+          <circle cx="16" cy="-2" r="3.5" fill="#ffffff"/>
+          <circle cx="17" cy="-2" r="1.8" fill="#1a237e"/>
+          <circle cx="17.5" cy="-3" r="0.7" fill="#fff"/>
+        </g>
+
+        <!-- Tiny fish (yellow) -->
+        <g id="fish3">
+          <polygon points="0,0 -7,-5 -7,5" fill="#fff176"/>
+          <ellipse cx="4" cy="0" rx="11" ry="6" fill="#fdd835"/>
+          <circle cx="11" cy="-1.5" r="2.5" fill="#fff"/>
+          <circle cx="11.5" cy="-1.5" r="1.2" fill="#1a237e"/>
+        </g>
+
+        <!-- Bonus fish (cyan) — appears at higher levels -->
+        <g id="fish4">
+          <polygon points="0,0 -8,-6 -8,6" fill="#80deea"/>
+          <ellipse cx="4" cy="0" rx="14" ry="8" fill="#00acc1"/>
+          <ellipse cx="6" cy="2" rx="9"  ry="5" fill="#b2ebf2" opacity="0.5"/>
+          <circle cx="14" cy="-2" r="3" fill="#fff"/>
+          <circle cx="14.5" cy="-2" r="1.5" fill="#1a237e"/>
+        </g>
+      </g>
+
+      <!-- Seaweed -->
+      <g id="seaweed" opacity="0" clip-path="url(#waterClip)">
+        <path id="sw1" d="M100,430 Q90,410 105,395 Q95,375 108,358" fill="none" stroke="#43a047" stroke-width="5" stroke-linecap="round"/>
+        <path id="sw2" d="M318,430 Q330,408 315,392 Q328,374 316,356" fill="none" stroke="#2e7d32" stroke-width="4" stroke-linecap="round"/>
+        <path id="sw3" d="M170,430 Q162,415 175,400 Q165,382 178,368" fill="none" stroke="#388e3c" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+
+      <!-- Level complete glow ring (hidden by default) -->
+      <ellipse id="glowRing" cx="210" cy="252" rx="162" ry="182" fill="none" stroke="#ffd600" stroke-width="4" opacity="0" stroke-dasharray="12,8"/>
+    </svg>
+  </div>
+
+</div>
+
+<!-- Invisible corner trigger -->
+<div id="adminToggle" onclick="toggleAdmin()"></div>
+
+<!-- Admin panel -->
+<div id="adminPanel">
+  <div class="panel-title">Admin — niveau instellen</div>
+  <input type="password" id="pwInput" placeholder="wachtwoord" />
+  <div id="pwError">Fout wachtwoord</div>
+  <div id="btnArea" style="display:none; flex-direction:column; align-items:center; gap:12px;">
+    <div class="btn-row" id="btns"></div>
+  </div>
+  <button id="closeBtn" onclick="closeAdmin()">sluiten</button>
+</div>
+
+<script>
+const PASSWORD = "fish2025";
+const TARGET = 8;
+let current = 0;
+let t = 0;
+let unlocked = false;
+let glowAnim = 0;
+
+const BOWL_TOP_Y = 76;
+const BOWL_BOT_Y = 428;
+const BOWL_H = BOWL_BOT_Y - BOWL_TOP_Y;
+
+const waterRect  = document.getElementById('waterRect');
+const fishGroup  = document.getElementById('fishGroup');
+const seaweed    = document.getElementById('seaweed');
+const fish1      = document.getElementById('fish1');
+const fish2      = document.getElementById('fish2');
+const fish3      = document.getElementById('fish3');
+const fish4      = document.getElementById('fish4');
+const milestone  = document.getElementById('milestoneText');
+const glowRing   = document.getElementById('glowRing');
+
+
+const msgs = [
+  '',
+  '🌊 Het avontuur begint!',
+  '🐚 We zwemmen!',
+  '🌿 Lekker bezig!',
+  '🐠 Blub blub',
+  '🦀 Vibes in the midwaters',
+  '🐙 Bijna vol!',
+  '🐋 Laatste mijlpaal!',
+  '🎉 Geweldig gedaan! The fish is saved! 🐟'
+];
+
+function setLevel(mio, animate = true) {
+  current = mio;
+  const frac = Math.min(mio / TARGET, 1);
+  const h = frac * BOWL_H;
+  const y = BOWL_BOT_Y - h;
+
+  if (animate) {
+    waterRect.style.transition = 'y 1.8s cubic-bezier(.4,0,.2,1), height 1.8s cubic-bezier(.4,0,.2,1)';
+  } else {
+    waterRect.style.transition = 'none';
+  }
+  waterRect.setAttribute('y', y);
+  waterRect.setAttribute('height', h);
+
+  const showFish = mio > 0;
+  fishGroup.setAttribute('opacity', showFish ? '1' : '0');
+  seaweed.setAttribute('opacity', mio >= 2 ? '1' : '0');
+  fish4.setAttribute('opacity', mio >= 5 ? '1' : '0');
+
+  milestone.textContent = msgs[mio] || '';
+
+  if (mio === TARGET) {
+    glowAnim = 1;
+  } else {
+    glowAnim = 0;
+    glowRing.setAttribute('opacity', '0');
+  }
+
+  document.querySelectorAll('.mio-btn').forEach((b, i) => b.classList.toggle('active', i === mio));
+}
+
+function buildButtons() {
+  const container = document.getElementById('btns');
+  container.innerHTML = '';
+  for (let i = 0; i <= TARGET; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'mio-btn' + (i === current ? ' active' : '');
+    btn.textContent = i === 0 ? '↺' : i;
+    btn.title = i === 0 ? 'Reset' : `Niveau ${i}`;
+    btn.onclick = () => setLevel(i);
+    container.appendChild(btn);
+  }
+}
+
+function toggleAdmin() {
+  const panel = document.getElementById('adminPanel');
+  panel.classList.toggle('open');
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwError').style.display = 'none';
+  document.getElementById('btnArea').style.display = 'none';
+  unlocked = false;
+}
+
+function checkPw() {
+  const val = document.getElementById('pwInput').value;
+  if (val === PASSWORD) {
+    document.getElementById('pwError').style.display = 'none';
+    document.getElementById('btnArea').style.display = 'flex';
+    unlocked = true;
+    buildButtons();
+  } else {
+    document.getElementById('pwError').style.display = 'block';
+  }
+}
+
+document.getElementById('pwInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPw();
+});
+
+function closeAdmin() {
+  document.getElementById('adminPanel').classList.remove('open');
+}
+
+function animate() {
+  t += 0.016;
+
+  if (current > 0) {
+    const frac = current / TARGET;
+    const waterTopY = BOWL_BOT_Y - frac * BOWL_H;
+    const swimZone  = BOWL_BOT_Y - waterTopY;
+
+    // Fish 1 — large orange
+    const f1x = 210 + Math.sin(t * 0.55) * 58;
+    const f1y = waterTopY + 38 + Math.sin(t * 0.8) * Math.min(swimZone * 0.28, 35);
+    const f1flip = Math.cos(t * 0.55) < 0 ? 'scale(-1,1)' : 'scale(1,1)';
+    fish1.setAttribute('transform', `translate(${f1x},${f1y}) ${f1flip}`);
+
+    // Fish 2 — purple
+    const f2x = 210 + Math.sin(t * 0.42 + 2.1) * 44;
+    const f2y = waterTopY + 65 + Math.sin(t * 0.65 + 1) * Math.min(swimZone * 0.2, 25);
+    const f2flip = Math.cos(t * 0.42 + 2.1) < 0 ? 'scale(-0.72,0.72)' : 'scale(0.72,0.72)';
+    fish2.setAttribute('transform', `translate(${f2x},${f2y}) ${f2flip}`);
+
+    // Fish 3 — tiny yellow
+    const f3x = 210 + Math.sin(t * 0.9 + 3.8) * 36;
+    const f3y = waterTopY + 90 + Math.sin(t * 1.1 + 2) * Math.min(swimZone * 0.15, 18);
+    const f3flip = Math.cos(t * 0.9 + 3.8) < 0 ? 'scale(-0.55,0.55)' : 'scale(0.55,0.55)';
+    fish3.setAttribute('transform', `translate(${f3x},${f3y}) ${f3flip}`);
+
+    // Fish 4 — cyan (only from level 5)
+    if (current >= 5) {
+      const f4x = 210 + Math.sin(t * 0.6 + 1.5) * 50;
+      const f4y = waterTopY + 50 + Math.sin(t * 0.7 + 3) * Math.min(swimZone * 0.22, 28);
+      const f4flip = Math.cos(t * 0.6 + 1.5) < 0 ? 'scale(-0.65,0.65)' : 'scale(0.65,0.65)';
+      fish4.setAttribute('transform', `translate(${f4x},${f4y}) ${f4flip}`);
+    }
+
+    // Bubbles
+    const bSpeed = [22, 17, 13, 9, 11];
+    ['b1','b2','b3','b4','b5'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const baseY = BOWL_BOT_Y - 20;
+      const rise  = (t * bSpeed[i] * 8) % (BOWL_H * 0.9);
+      el.setAttribute('cy', baseY - rise);
+      el.setAttribute('opacity', rise > BOWL_H * 0.72 ? '0' : '0.5');
+    });
+
+    // Seaweed sway
+    if (current >= 2) {
+      const s = t;
+      document.getElementById('sw1').setAttribute('d',`M100,430 Q${90+Math.sin(s*.4)*8},410 ${105+Math.sin(s*.4)*5},395 Q${95+Math.sin(s*.4)*6},375 ${108+Math.sin(s*.4)*4},358`);
+      document.getElementById('sw2').setAttribute('d',`M318,430 Q${330+Math.sin(s*.35+1)*8},408 ${315+Math.sin(s*.35+1)*5},392 Q${328+Math.sin(s*.35+1)*6},374 ${316+Math.sin(s*.35+1)*4},356`);
+      document.getElementById('sw3').setAttribute('d',`M170,430 Q${162+Math.sin(s*.38+2)*6},415 ${175+Math.sin(s*.38+2)*4},400 Q${165+Math.sin(s*.38+2)*5},382 ${178+Math.sin(s*.38+2)*3},368`);
+    }
+
+    // Glow ring at level 8
+    if (glowAnim) {
+      const gOpacity = 0.3 + 0.3 * Math.sin(t * 2.5);
+      glowRing.setAttribute('opacity', gOpacity.toFixed(2));
+      const dashOffset = (t * 30) % 40;
+      glowRing.setAttribute('stroke-dashoffset', dashOffset.toFixed(1));
+    }
+
+    // Shimmer
+    const sh = document.getElementById('shimmer');
+    if (sh) {
+      const shX = Math.sin(t * 0.3) * 8;
+      sh.setAttribute('transform', `translate(${shX.toFixed(1)},0)`);
+    }
+  }
+
+  // Ambient background bubbles
+  ['ab1','ab2','ab3','ab4','ab5'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const speed = [18, 12, 22, 15, 10][i];
+    const startY = [900, 800, 1050, 600, 500][i];
+    const rise = (t * speed * 6) % (startY + 100);
+    el.setAttribute('cy', startY - rise);
+  });
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
